@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TD – Dodatkowe moduły</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px Arial,sans-serif;background:#f1f5f9;color:#172538}
+header{background:#10243d;color:white;padding:22px}header h1{margin:0;font-size:23px}
+main{max-width:1100px;margin:25px auto;padding:0 16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{border:0;border-radius:8px;padding:10px 13px;background:#1d5f9e;color:white;font-weight:bold;cursor:pointer}
+nav button{background:#dce8f4;color:#173653}nav button.active{background:#1d5f9e;color:white}
+.panel{display:none;background:white;border:1px solid #dce4ed;border-radius:12px;padding:18px;margin-bottom:15px}
+.panel.active{display:block}h2{margin-top:0}label{display:block;font-weight:bold;font-size:13px;margin:10px 0 5px}
+input,textarea,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+textarea{min-height:75px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end}
+form .wide{grid-column:1/-1}.entry{padding:10px;border-bottom:1px solid #e2e8f0}.entry small{color:#64748b}
+.notice{background:#fff7df;border:1px solid #f0dda0;padding:12px;border-radius:8px;margin:14px 0;color:#705510}
+.danger{background:#a83232}.muted{color:#64748b}
+</style>
+</head>
+<body>
+<header><h1>🚍 TRANSPORTOWE DZIELNICE – DODATKOWE MODUŁY</h1><div>Rozszerzenie systemu TD • wersja demonstracyjna</div></header>
+<main>
+<div class="notice">To jest demonstracyjny, samodzielny moduł. Dane zapisują się tylko w tej przeglądarce. Nie wpisuj prawdziwych haseł Roblox ani poufnych danych medycznych. Do wspólnej pracy wielu osób potrzebny jest serwer i baza danych.</div>
+<nav id="tabs"></nav>
+<div id="panels"></div>
+</main>
+<script>
+const modules = [
+ {id:'messages',title:'💬 Wiadomości',fields:['Nadawca','Odbiorca','Treść']},
+ {id:'notifications',title:'🔔 Powiadomienia',fields:['Tytuł','Treść','Dla kogo']},
+ {id:'attendance',title:'🕒 Obecność',fields:['Pracownik','Data','Godzina','Status']},
+ {id:'ids',title:'🪪 Legitymacje',fields:['Imię i nazwisko','Nazwa Roblox','Ranga','Numer ID']},
+ {id:'feedback',title:'⭐ Skargi i pochwały',fields:['Zgłaszający','Rodzaj','Osoba, której dotyczy','Opis']},
+ {id:'votes',title:'🗳️ Głosowania',fields:['Temat','Opcja A','Opcja B','Głosujący','Wybrana opcja']},
+ {id:'history',title:'📜 Historia działań',fields:['Użytkownik','Wykonana czynność','Data i godzina']},
+ {id:'contact',title:'📨 Kontakt z administracją',fields:['Imię / nick Roblox','Temat','Wiadomość']}
+];
+const storageKey='td_extra_modules_v1';
+const read=()=>{try{return JSON.parse(localStorage.getItem(storageKey))||{}}catch(e){return {}}};
+const write=d=>localStorage.setItem(storageKey,JSON.stringify(d));
+const tabs=document.getElementById('tabs'), panels=document.getElementById('panels');
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ modules.forEach((m,index)=>{
+  const tab=document.createElement('button');tab.textContent=m.title;tab.className=index===0?'active':'';
+  tab.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));tab.classList.add('active');document.getElementById(m.id).classList.add('active')};tabs.append(tab);
+  const section=document.createElement('section');section.className='panel'+(index===0?' active':'');section.id=m.id;
+  section.innerHTML='<h2>'+m.title+'</h2><form id="form_'+m.id+'">'+m.fields.map((f,i)=>'<div class="'+((m.id==='messages'&&i===2)||(m.id==='feedback'&&i===3)||(m.id==='contact'&&i===2)?'wide':'')+'"><label>'+escapeHtml(f)+'</label>'+(f==='Treść'||f==='Opis'||f==='Wiadomość'?'<textarea required placeholder="'+escapeHtml(f)+'"></textarea>':'<input required placeholder="'+escapeHtml(f)+'">')+'</div>').join('')+'<div><button type="submit">Zapisz</button></div></form><div class="notice">Wpisy widoczne w tej przeglądarce na tym urządzeniu.</div><div id="list_'+m.id+'"></div>';
+  panels.append(section);
+  section.querySelector('form').onsubmit=e=>{e.preventDefault();const values=[...e.target.querySelectorAll('input,textarea')].map(x=>x.value.trim());const d=read();d[m.id]=d[m.id]||[];d[m.id].unshift({values,created:new Date().toLocaleString('pl-PL')});write(d);e.target.reset();drawList(m)};
+  drawList(m);
+ });
+}
+function drawList(m){
+ const box=document.getElementById('list_'+m.id),items=read()[m.id]||[];
+ box.innerHTML=items.length?items.map((item,i)=>'<div class="entry"><b>'+item.values.map(escapeHtml).join(' • ')+'</b><br><small>'+escapeHtml(item.created)+'</small> <button class="danger" data-index="'+i+'" style="float:right;padding:5px 8px">Usuń</button></div>').join(''):'<p class="muted">Brak wpisów.</p>';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(confirm('Usunąć ten wpis?')){const d=read();d[m.id].splice(Number(b.dataset.index),1);write(d);drawList(m)}});
+}
+render();
+</script>
+</body>
+</html>
