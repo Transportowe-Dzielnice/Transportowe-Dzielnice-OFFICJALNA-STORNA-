@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TD | Centrum Zarządzania</title>
+<style>
+:root{--navy:#10243d;--blue:#1d5f9e;--bg:#f2f5f9;--ink:#172538;--muted:#66768a;--line:#dce4ed;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:700}
+button.secondary{background:#e8eef5;color:var(--ink)}button.danger{background:#a83232}button.small{padding:6px 9px;font-size:12px}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#10243d,#1d5f9e)}
+.loginbox{background:#fff;border-radius:18px;padding:30px;width:min(420px,100%);box-shadow:0 20px 60px #06172c55}
+.logo{font-size:28px;font-weight:900;color:var(--navy);letter-spacing:.5px}.sub{color:var(--muted);margin:2px 0 22px}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}textarea{min-height:90px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin-top:14px}.error{color:#b42318;font-size:13px;min-height:20px}
+#app{display:none;min-height:100vh}.top{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.top strong{font-size:19px}.top small{color:#c7d7e8}.layout{display:grid;grid-template-columns:245px 1fr;min-height:calc(100vh - 60px)}
+aside{background:#fff;border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:6px}
+.navtitle{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:1px;margin:12px 8px 4px}
+nav button{width:100%;text-align:left;background:transparent;color:#34465b;font-weight:600;padding:10px;border-radius:8px}
+nav button:hover,nav button.active{background:#eaf2fa;color:var(--blue)}
+main{padding:26px;max-width:1400px;width:100%;margin:auto}
+h1{font-size:26px;margin:0 0 5px}p.muted{color:var(--muted);margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px}
+.card .num{font-size:28px;font-weight:800;color:var(--blue)}.card .cap{color:var(--muted);font-size:13px}
+.panel{margin-top:15px}.panel h2{font-size:18px;margin:0 0 12px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{max-width:320px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.tablewrap{overflow:auto}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.itemform{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}.itemform label{margin-top:0}
+.tag{display:inline-block;background:#e8f1fa;color:#1d5f9e;border-radius:30px;padding:3px 9px;font-size:12px;font-weight:700}
+.empty{color:var(--muted);padding:18px;text-align:center}.notice{padding:12px;background:#fff7df;border:1px solid #f0dda0;border-radius:9px;color:#705510;font-size:13px;margin-top:14px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.hidden{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:17px}.top{padding:12px 15px}}
+</style>
+</head>
+<body>
+<section id="login">
+ <div class="loginbox">
+  <div class="logo">TD | CENTRALA</div><div class="sub">Transportowe Dzielnice • System pracowniczy</div>
+  <form id="loginForm">
+   <label for="username">Login</label><input id="username" autocomplete="username" required>
+   <label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required>
+   <div class="error" id="loginError"></div><button style="width:100%">Zaloguj się</button>
+  </form>
+  <div class="hint">Konto demonstracyjne: <b>admin</b> / <b>TDdemo2026!</b></div>
+ </div>
+</section>
+<section id="app">
+ <header class="top"><div><strong>🚍 TRANSPORTOWE DZIELNICE</strong><br><small>Centrum zarządzania TD</small></div><div><span id="who"></span> &nbsp; <button class="secondary small" id="logout">Wyloguj</button></div></header>
+ <div class="layout">
+  <aside><div class="navtitle">MENU GŁÓWNE</div><nav id="nav"></nav></aside>
+  <main><div id="view"></div></main>
+ </div>
+</section>
+<script>
+const KEY='td_portal_demo_v1';
+const modules=[
+ ['dashboard','🏠','Pulpit','all'],['employees','👥','Pracownicy','management'],['recruitment','🧑‍💼','Rekrutacja','hr'],['reports','📝','Raporty','all'],
+ ['drivers','🚌','Kierowcy i kursy','transport'],['dispatch','📡','Dyspozytura','transport'],['vehicles','🚍','Pojazdy','transport'],['lines','🚏','Linie i rozkłady','transport'],
+ ['medical','🩺','Dokumentacja medyczna','medical'],['training','🎓','Szkolenia','hr'],['leave','📅','Urlopy','all'],['incidents','🚨','Zgłoszenia','all'],
+ ['announcements','📢','Ogłoszenia','all'],['documents','📁','Dokumenty','all'],['stats','📊','Statystyki','management'],['settings','⚙️','Ustawienia','admin']
+];
+const schemas={
+ employees:['Pracownicy',['Imię i nazwisko','Nazwa Roblox','Ranga','Dział','Status']],
+ recruitment:['Kandydaci',['Kandydat','Nazwa Roblox','Stanowisko','Status','Uwagi']],
+ reports:['Raporty',['Tytuł','Autor','Kategoria','Data','Treść']],
+ drivers:['Kierowcy i kursy',['Kierowca','Linia','Pojazd','Data kursu','Status']],
+ dispatch:['Zdarzenia dyspozytorskie',['Zgłaszający','Linia','Zdarzenie','Data','Status']],
+ vehicles:['Pojazdy',['Numer taborowy','Model','Rejestracja/ID','Status','Uwagi']],
+ lines:['Linie i rozkłady',['Numer linii','Trasa','Typ linii','Godziny','Status']],
+ medical:['Dokumentacja medyczna',['Osoba','Rodzaj dokumentu','Data','Wynik','Uwagi']],
+ training:['Szkolenia',['Nazwa szkolenia','Uczestnik','Prowadzący','Data','Wynik']],
+ leave:['Wnioski urlopowe',['Pracownik','Od','Do','Powód','Status']],
+ incidents:['Zgłoszenia',['Zgłaszający','Kategoria','Opis','Data','Status']],
+ announcements:['Ogłoszenia',['Tytuł','Treść','Data','Autor']],
+ documents:['Dokumenty',['Nazwa dokumentu','Kategoria','Link / opis','Data','Dodał']]
+};
+const roles={
+ admin:['all','management','hr','transport','medical','admin'],
+ president:['all','management','hr','transport','medical'],
+ manager:['all','management','hr','transport'],
+ hr:['all','hr'],dispatcher:['all','transport'],driver:['all'],doctor:['all','medical']
+};
+function initial(){return {users:[{id:1,login:'admin',password:'TDdemo2026!',name:'Administrator TD',role:'admin',rank:'Administrator Główny'}],data:{},next:2};}
+function db(){try{return JSON.parse(localStorage.getItem(KEY))||initial()}catch{return initial()}}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+let current=null,active='dashboard';
+function allowed(m){return m==='dashboard'||(roles[current.role]||[]).includes(modules.find(x=>x[0]===m)?.[3])}
+function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';document.getElementById('who').textContent=current.name+' • '+current.rank;renderNav();show('dashboard')}
+function renderNav(){let nav=document.getElementById('nav');nav.innerHTML='';modules.filter(m=>allowed(m[0])).forEach(m=>{let b=document.createElement('button');b.textContent=m[1]+' '+m[2];b.className=active===m[0]?'active':'';b.onclick=()=>show(m[0]);nav.appendChild(b)})}
+function el(tag,props={},text){let x=document.createElement(tag);Object.entries(props).forEach(([k,v])=>x[k]=v);if(text!==undefined)x.textContent=text;return x}
+function show(id){active=id;renderNav();let v=document.getElementById('view');v.innerHTML='';if(!allowed(id)){v.textContent='Brak uprawnień.';return}
+ if(id==='dashboard'){dashboard(v);return}
+ if(id==='stats'){stats(v);return}
+ if(id==='settings'){settings(v);return}
+ if(id==='employees'){employees(v);return}
+ let s=schemas[id];if(s){dataModule(v,id,s);return}
+ v.innerHTML='<h1>'+modules.find(m=>m[0]===id)[2]+'</h1><p class="muted">Moduł systemu TD.</p>';
+}
+function heading(v,t,desc){v.append(el('h1',{},t));v.append(el('p',{className:'muted'},desc||'System Transportowych Dzielnic'))}
+function getData(id){let d=db();return d.data[id]||[]}
+function dashboard(v){heading(v,'Witaj w Centrali TD','Główny pulpit systemu Transportowych Dzielnic.');let d=db();let counts=[['Pracownicy',d.users.length],['Raporty',getData('reports').length],['Kandydaci',getData('recruitment').length],['Pojazdy',getData('vehicles').length],['Zgłoszenia',getData('incidents').length]];
+ let c=el('div',{className:'cards'});counts.forEach(a=>{let x=el('div',{className:'card'});x.append(el('div',{className:'num'},a[1]),el('div',{className:'cap'},a[0]));c.append(x)});v.append(c);
+ let p=el('div',{className:'panel'});p.append(el('h2',{},'Szybki dostęp'));let row=el('div',{className:'toolbar'});['reports','recruitment','employees','vehicles','announcements'].forEach(id=>{if(allowed(id)){let b=el('button',{},modules.find(m=>m[0]===id)[2]);b.onclick=()=>show(id);row.append(b)}});p.append(row);p.append(el('div',{className:'notice'},'To jest demonstracyjny prototyp. Dane są zapisywane lokalnie w tej przeglądarce i nie synchronizują się między pracownikami. Nie wpisuj prawdziwych danych medycznych ani haseł Roblox.'));v.append(p)}
+function dataModule(v,id,s){heading(v,s[0],'Dodawaj, przeglądaj i zarządzaj wpisami w module.');let p=el('div',{className:'panel'});p.append(el('h2',{},'Dodaj nowy wpis'));let form=el('form',{className:'itemform'});let inputs=[];s[1].forEach((label,i)=>{let wrap=el('div');wrap.append(el('label',{},label));let inp=el('input',{required:i===0,placeholder:label});inputs.push(inp);wrap.append(inp);form.append(wrap)});let submit=el('button',{type:'submit'},'Zapisz wpis');form.append(submit);form.onsubmit=e=>{e.preventDefault();let d=db();d.data[id]=d.data[id]||[];d.data[id].unshift({id:Date.now(),values:inputs.map(x=>x.value)});save(d);show(id)};p.append(form);v.append(p);
+ let list=el('div',{className:'panel'});list.append(el('h2',{},'Lista wpisów'));let wrap=el('div',{className:'tablewrap'}),table=el('table'),thead=el('thead'),tr=el('tr');s[1].forEach(h=>tr.append(el('th',{},h)));tr.append(el('th',{},'Akcje'));thead.append(tr);table.append(thead);let body=el('tbody');getData(id).forEach(item=>{let r=el('tr');item.values.forEach(val=>r.append(el('td',{},val)));let td=el('td'),del=el('button',{className:'danger small'},'Usuń');del.onclick=()=>{if(confirm('Usunąć ten wpis?')){let d=db();d.data[id]=d.data[id].filter(x=>x.id!==item.id);save(d);show(id)}};td.append(del);r.append(td);body.append(r)});if(!body.children.length){let r=el('tr'),td=el('td',{colSpan:s[1].length+1,className:'empty'},'Brak wpisów.');r.append(td);body.append(r)}table.append(body);wrap.append(table);list.append(wrap);v.append(list)}
+function employees(v){heading(v,'Zarządzanie kontami','Twórz konta demonstracyjne i przypisuj role.');let p=el('div',{className:'panel'});p.append(el('h2',{},'Dodaj konto pracownika'));let f=el('form',{className:'formgrid'});let fields={login:'Login',password:'Hasło tymczasowe',name:'Imię i nazwisko',rank:'Ranga'};let ins={};Object.entries(fields).forEach(([k,l])=>{let w=el('div');w.append(el('label',{},l));let i=el('input',{required:true,placeholder:l});if(k==='password')i.type='password';ins[k]=i;w.append(i);f.append(w)});let rw=el('div');rw.append(el('label',{},'Rola systemowa'));let sel=el('select');[['driver','Kierowca'],['dispatcher','Dyspozytor'],['hr','HR / Rekruter'],['doctor','Lekarz'],['manager','Kierownictwo'],['president','Prezes'],['admin','Administrator']].forEach(a=>sel.append(el('option',{value:a},a[1])));rw.append(sel);f.append(rw);let b=el('button',{type:'submit'},'Utwórz konto');f.append(b);f.onsubmit=e=>{e.preventDefault();let d=db();if(d.users.some(u=>u.login===ins.login.value)){alert('Taki login już istnieje.');return}d.users.push({id:d.next++,login:ins.login.value,password:ins.password.value,name:ins.name.value,rank:ins.rank.value,role:sel.value});save(d);show('employees')};p.append(f);v.append(p);
+ let l=el('div',{className:'panel'});l.append(el('h2',{},'Konta pracowników'));let t=el('table'),h=el('tr');['Użytkownik','Login','Ranga','Rola','Akcja'].forEach(x=>h.append(el('th',{},x)));let th=el('thead');th.append(h);t.append(th);let tb=el('tbody');db().users.forEach(u=>{let r=el('tr');[u.name,u.login,u.rank,u.role].forEach(x=>r.append(el('td',{},x)));let td=el('td');if(u.id!==1&&current.role==='admin'){let del=el('button',{className:'danger small'},'Usuń konto');del.onclick=()=>{if(confirm('Usunąć konto?')){let d=db();d.users=d.users.filter(x=>x.id!==u.id);save(d);show('employees')}};td.append(del)}else td.textContent='—';r.append(td);tb.append(r)});t.append(tb);let w=el('div',{className:'tablewrap'});w.append(t);l.append(w);v.append(l)}
+function stats(v){heading(v,'Statystyki TD','Podsumowanie danych zapisanych w tym prototypie.');let d=db(),c=el('div',{className:'cards'});[['Konta',d.users.length],...Object.entries(schemas).map(([k,s])=>[s[0],getData(k).length])].forEach(a=>{let x=el('div',{className:'card'});x.append(el('div',{className:'num'},a[1]),el('div',{className:'cap'},a[0]));c.append(x)});v.append(c)}
+function settings(v){heading(v,'Ustawienia','Zarządzanie lokalnymi danymi demonstracyjnymi.');let p=el('div',{className:'panel'});p.append(el('h2',{},'Kopia danych'));let exp=el('button',{},'Pobierz kopię JSON');exp.onclick=()=>{let blob=new Blob([JSON.stringify(db(),null,2)],{type:'application/json'}),a=el('a');a.href=URL.createObjectURL(blob);a.download='td-backup.json';a.click();URL.revokeObjectURL(a.href)};let reset=el('button',{className:'danger'},'Przywróć dane demonstracyjne');reset.onclick=()=>{if(confirm('Usunąć lokalne dane i przywrócić demo?')){save(initial());show('dashboard')}};p.append(exp,document.createTextNode(' '),reset);p.append(el('div',{className:'notice'},'Uwaga: ta wersja nie ma serwera ani bezpiecznego uwierzytelniania. Uprawnienia i dane w przeglądarce można zmienić, dlatego nie używaj jej jako prawdziwego systemu firmowego.'));v.append(p)}
+document.getElementById('loginForm').onsubmit=e=>{e.preventDefault();let d=db(),u=d.users.find(x=>x.login===document.getElementById('username').value&&x.password===document.getElementById('password').value);if(!u){document.getElementById('loginError').textContent='Nieprawidłowy login lub hasło.';return}current=u;document.getElementById('loginError').textContent='';start()};
+document.getElementById('logout').onclick=()=>{current=null;document.getElementById('app').style.display='none';document.getElementById('login').style.display='grid';document.getElementById('loginForm').reset()};
+if(!localStorage.getItem(KEY))save(initial());
+</script>
+</body></html>
